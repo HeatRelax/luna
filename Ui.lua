@@ -603,6 +603,10 @@ do
 			set(o, "BackgroundColor3", c3(col))
 			set(o, "BackgroundTransparency", t)
 			local c, sh = o.c, o.sh
+			if not c._so then
+				c._so = true
+				sh.Offset = UDim2.fromOffset(0, 6)
+			end
 			if c._sb ~= blur then
 				c._sb = blur
 				sh.BlurRadius = UDim.new(0, blur)
