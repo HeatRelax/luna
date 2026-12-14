@@ -1,9 +1,9 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local UIS = game:GetService("UserInputService")
+local userInput = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local TextService = game:GetService("TextService")
-local CAS = game:GetService("ContextActionService")
+local contextActions = game:GetService("ContextActionService")
 local Stats = game:GetService("Stats")
 
 local genv = (getgenv and getgenv()) or _G
@@ -15,7 +15,7 @@ local color, render, input, file, json, client, events, globals, bit
 
 local guard, guard_clock, Library, state, clamp, round, point_in_rect, lowercase, fade_line
 
-local HOST = { conns = {}, unloaders = {} }
+local host = { conns = {}, unloaders = {} }
 
 do
 	local Color = {}
@@ -62,7 +62,7 @@ do
 		end
 		return mk(a, g, b, al)
 	end
-	HOST.Color = Color
+	host.Color = Color
 
 	local function u32(n)
 		return n % 4294967296
@@ -137,14 +137,14 @@ do
 
 	file = nil
 	if type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function" then
-		local FOLDER = "LunaUI"
+		local configFolder = "LunaUI"
 		pcall(function()
-			if type(makefolder) == "function" and not (type(isfolder) == "function" and isfolder(FOLDER)) then
-				makefolder(FOLDER)
+			if type(makefolder) == "function" and not (type(isfolder) == "function" and isfolder(configFolder)) then
+				makefolder(configFolder)
 			end
 		end)
 		local function path(n)
-			return FOLDER .. "/" .. n
+			return configFolder .. "/" .. n
 		end
 		file = {
 			read = function(name)
@@ -177,7 +177,7 @@ do
 				if type(listfiles) ~= "function" then
 					return out
 				end
-				local ok, items = pcall(listfiles, FOLDER)
+				local ok, items = pcall(listfiles, configFolder)
 				if ok and type(items) == "table" then
 					for _, p in ipairs(items) do
 						out[#out + 1] = (tostring(p):gsub("^.*[\\/]", ""))
@@ -199,11 +199,11 @@ do
 		end,
 	}
 
-	local VK2KC, KC2VK = {}, {}
+	local vkToKeyCode, keyCodeToVk = {}, {}
 	local function reg(vk, kc)
 		if kc then
-			VK2KC[vk] = kc
-			KC2VK[kc] = vk
+			vkToKeyCode[vk] = kc
+			keyCodeToVk[kc] = vk
 		end
 	end
 	local function kc(name)
@@ -215,15 +215,15 @@ do
 	for i = 0, 25 do
 		reg(0x41 + i, kc(string.char(65 + i)))
 	end
-	local DIGITS = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
+	local digitNames = { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" }
 	for i = 0, 9 do
-		reg(0x30 + i, kc(DIGITS[i + 1]))
-		reg(0x60 + i, kc("Keypad" .. DIGITS[i + 1]))
+		reg(0x30 + i, kc(digitNames[i + 1]))
+		reg(0x60 + i, kc("Keypad" .. digitNames[i + 1]))
 	end
 	for i = 1, 12 do
 		reg(0x6F + i, kc("F" .. i))
 	end
-	local SPECIAL = {
+	local specialKeys = {
 		[0x08] = "Backspace",
 		[0x09] = "Tab",
 		[0x0D] = "Return",
@@ -263,39 +263,39 @@ do
 		[0xDD] = "RightBracket",
 		[0xDE] = "Quote",
 	}
-	for vk, name in pairs(SPECIAL) do
+	for vk, name in pairs(specialKeys) do
 		reg(vk, kc(name))
 	end
 
-	VK2KC[0x10], VK2KC[0x11], VK2KC[0x12] = kc("LeftShift"), kc("LeftControl"), kc("LeftAlt")
+	vkToKeyCode[0x10], vkToKeyCode[0x11], vkToKeyCode[0x12] = kc("LeftShift"), kc("LeftControl"), kc("LeftAlt")
 
 	input = {}
-	HOST.VK2KC, HOST.KC2VK = VK2KC, KC2VK
+	host.vkToKeyCode, host.keyCodeToVk = vkToKeyCode, keyCodeToVk
 
 	function input.cursor()
-		local p = UIS:GetMouseLocation()
+		local p = userInput:GetMouseLocation()
 		return p.X, p.Y
 	end
 
 	function input.key_down(vk)
 		if vk == 0x01 then
-			return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+			return userInput:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
 		end
 		if vk == 0x02 then
-			return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+			return userInput:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
 		end
 		if vk == 0x04 then
-			return UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton3)
+			return userInput:IsMouseButtonPressed(Enum.UserInputType.MouseButton3)
 		end
-		local k = VK2KC[vk]
+		local k = vkToKeyCode[vk]
 		if k then
-			return UIS:IsKeyDown(k)
+			return userInput:IsKeyDown(k)
 		end
 		return false
 	end
 
 	function input.key_name(vk)
-		local k = VK2KC[vk]
+		local k = vkToKeyCode[vk]
 		return k and k.Name or ""
 	end
 end
@@ -303,14 +303,14 @@ end
 render = {}
 do
 	local floor, max, min, sqrt, atan2, deg = math.floor, math.max, math.min, math.sqrt, math.atan2, math.deg
-	local UDim2n, V2 = UDim2.fromOffset, Vector2.new
+	local UDim2n, vec2 = UDim2.fromOffset, Vector2.new
 
 	render.font = Enum.Font.Gotham
 
 	render.shadow_asset = "rbxassetid://6014261993"
 	render.shadow_slice = Rect.new(49, 49, 450, 450)
 
-	local STROKE_INSET = 1
+	local strokeInset = 1
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LunaUI"
@@ -397,10 +397,10 @@ do
 		return { i = t, c = {} }
 	end)
 
-	local HAS_UISHADOW = pcall(function()
+	local hasUiShadow = pcall(function()
 		Instance.new("UIShadow"):Destroy()
 	end)
-	render.native_shadow = HAS_UISHADOW
+	render.native_shadow = hasUiShadow
 
 	pool("shadowui", function()
 		local f = newFrame()
@@ -513,8 +513,8 @@ do
 			return
 		end
 		local o = acquire("stroke")
-		place(o, x, y, w, h, STROKE_INSET)
-		corner(o, (r or 0) - STROKE_INSET, w - 2, h - 2)
+		place(o, x, y, w, h, strokeInset)
+		corner(o, (r or 0) - strokeInset, w - 2, h - 2)
 		local st = o.st
 		local c = o.c
 		local cc = c3(col)
@@ -572,7 +572,7 @@ do
 		local o = acquire("line")
 		set(o, "BackgroundColor3", c3(col))
 		set(o, "BackgroundTransparency", tr(col))
-		set(o, "AnchorPoint", V2(0, 0))
+		set(o, "AnchorPoint", vec2(0, 0))
 		set(o, "Rotation", 0)
 		if y1 == y2 then
 			local lx = min(x1, x2)
@@ -583,7 +583,7 @@ do
 		else
 			local dx, dy = x2 - x1, y2 - y1
 			local len = sqrt(dx * dx + dy * dy)
-			set(o, "AnchorPoint", V2(0.5, 0.5))
+			set(o, "AnchorPoint", vec2(0.5, 0.5))
 			set(o, "Position", UDim2n(floor((x1 + x2) / 2 + 0.5) - ox, floor((y1 + y2) / 2 + 0.5) - oy))
 			set(o, "Size", UDim2n(floor(len + 0.5), thick))
 			set(o, "Rotation", deg(atan2(dy, dx)))
@@ -709,7 +709,7 @@ do
 		elseif flags == "r" then
 			ax, al = 1, Enum.TextXAlignment.Right
 		end
-		set(o, "AnchorPoint", V2(ax, 0))
+		set(o, "AnchorPoint", vec2(ax, 0))
 		set(o, "Position", UDim2n(floor(x + 0.5) - ox, floor(y + 0.5) - oy))
 		set(o, "Size", UDim2n(floor(w + 0.5) + 4, floor(h + 0.5)))
 		set(o, "Font", render.font)
@@ -766,9 +766,9 @@ do
 		kb_bound = on
 		pcall(function()
 			if on then
-				CAS:BindActionAtPriority("LunaKeyboard", sinkFn, false, 3000, Enum.UserInputType.Keyboard)
+				contextActions:BindActionAtPriority("LunaKeyboard", sinkFn, false, 3000, Enum.UserInputType.Keyboard)
 			else
-				CAS:UnbindAction("LunaKeyboard")
+				contextActions:UnbindAction("LunaKeyboard")
 			end
 		end)
 	end
@@ -779,9 +779,9 @@ do
 		wheel_bound = on
 		pcall(function()
 			if on then
-				CAS:BindActionAtPriority("LunaWheel", sinkFn, false, 3000, Enum.UserInputType.MouseWheel)
+				contextActions:BindActionAtPriority("LunaWheel", sinkFn, false, 3000, Enum.UserInputType.MouseWheel)
 			else
-				CAS:UnbindAction("LunaWheel")
+				contextActions:UnbindAction("LunaWheel")
 			end
 		end)
 	end
@@ -1041,8 +1041,8 @@ do
 		return color(round((r + m) * 255), round((g + m) * 255), round((b + m) * 255), round((a or 1) * 255))
 	end
 
-	local ESC = string.char(27)
-	local MODIFIER_VK = {
+	local escapeChar = string.char(27)
+	local modifierKeys = {
 		[0x10] = true,
 		[0x11] = true,
 		[0x12] = true,
@@ -1054,10 +1054,10 @@ do
 		[0xA5] = true,
 	}
 
-	local MOUSE_NAMES = { [0x04] = "mouse3", [0x05] = "mouse4", [0x06] = "mouse5" }
+	local mouseButtonNames = { [0x04] = "mouse3", [0x05] = "mouse4", [0x06] = "mouse5" }
 	local function key_label(vk)
-		if MOUSE_NAMES[vk] then
-			return MOUSE_NAMES[vk]
+		if mouseButtonNames[vk] then
+			return mouseButtonNames[vk]
 		end
 		local ok, n = pcall(input.key_name, vk)
 		if ok and type(n) == "string" and n ~= "" then
@@ -1066,20 +1066,20 @@ do
 		return "key " .. tostring(vk)
 	end
 
-	HOST.conns[#HOST.conns + 1] = UIS.InputChanged:Connect(function(inp)
+	host.conns[#host.conns + 1] = userInput.InputChanged:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.MouseWheel then
 			state.wheel = state.wheel + inp.Position.Z
 		end
 	end)
 
-	HOST.conns[#HOST.conns + 1] = UIS.InputBegan:Connect(function(inp)
+	host.conns[#host.conns + 1] = userInput.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.Keyboard then
-			local vk = HOST.KC2VK[inp.KeyCode]
-			if state.keycap and vk and not MODIFIER_VK[vk] then
+			local vk = host.keyCodeToVk[inp.KeyCode]
+			if state.keycap and vk and not modifierKeys[vk] then
 				state.keycap_key = vk
 			end
 			if state.focus_id and inp.KeyCode == Enum.KeyCode.Escape then
-				state.chars[#state.chars + 1] = ESC
+				state.chars[#state.chars + 1] = escapeChar
 				state.esc_t = os.clock()
 			end
 		elseif inp.UserInputType == Enum.UserInputType.MouseButton3 then
@@ -1089,7 +1089,7 @@ do
 		end
 	end)
 
-	HOST.conns[#HOST.conns + 1] = render.textbox.FocusLost:Connect(function(enter)
+	host.conns[#host.conns + 1] = render.textbox.FocusLost:Connect(function(enter)
 		if enter then
 			state.chars[#state.chars + 1] = "\r"
 			state.tb_recapture = true
@@ -1100,9 +1100,9 @@ do
 		end
 	end)
 
-	local CODEC_TAG = "LCF1:"
-	local CODEC_SEED = 0x9E3779B9
-	local CODEC_CHAR, CODEC_REV
+	local codecTag = "LCF1:"
+	local codecSeed = 0x9E3779B9
+	local codecChars, codecReverse
 
 	do
 		local base = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -1110,7 +1110,7 @@ do
 		for i = 1, #base do
 			chars[i] = base:sub(i, i)
 		end
-		local s = CODEC_SEED
+		local s = codecSeed
 		for i = #chars, 2, -1 do
 			s = bit.bxor(s, bit.lshift(s, 13))
 			s = bit.bxor(s, bit.rshift(s, 17))
@@ -1118,11 +1118,11 @@ do
 			local j = bit.band(s, 0x7FFFFFFF) % i + 1
 			chars[i], chars[j] = chars[j], chars[i]
 		end
-		CODEC_CHAR, CODEC_REV = {}, {}
+		codecChars, codecReverse = {}, {}
 		for i = 1, 64 do
 			local c = chars[i]
-			CODEC_CHAR[i - 1] = c
-			CODEC_REV[c:byte()] = i - 1
+			codecChars[i - 1] = c
+			codecReverse[c:byte()] = i - 1
 		end
 
 		local seed = os.time() or 0
@@ -1159,31 +1159,31 @@ do
 			local a, b, c = s:byte(i, i + 2)
 			local v = a * 65536 + b * 256 + c
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 18), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 18), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 12), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 12), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 6), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 6), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(v, 63)]
+			out[o] = codecChars[bit.band(v, 63)]
 			i = i + 3
 		end
 		local rem = n - i + 1
 		if rem == 1 then
 			local v = s:byte(i) * 65536
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 18), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 18), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 12), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 12), 63)]
 		elseif rem == 2 then
 			local a, b = s:byte(i, i + 1)
 			local v = a * 65536 + b * 256
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 18), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 18), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 12), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 12), 63)]
 			o = o + 1
-			out[o] = CODEC_CHAR[bit.band(bit.rshift(v, 6), 63)]
+			out[o] = codecChars[bit.band(bit.rshift(v, 6), 63)]
 		end
 		return table.concat(out)
 	end
@@ -1192,8 +1192,8 @@ do
 		local out, o = {}, 0
 		local n, i = #s, 1
 		while i + 3 <= n do
-			local a, b = CODEC_REV[s:byte(i)], CODEC_REV[s:byte(i + 1)]
-			local c, d = CODEC_REV[s:byte(i + 2)], CODEC_REV[s:byte(i + 3)]
+			local a, b = codecReverse[s:byte(i)], codecReverse[s:byte(i + 1)]
+			local c, d = codecReverse[s:byte(i + 2)], codecReverse[s:byte(i + 3)]
 			if not (a and b and c and d) then
 				return nil
 			end
@@ -1208,14 +1208,14 @@ do
 		end
 		local rem = n - i + 1
 		if rem == 2 then
-			local a, b = CODEC_REV[s:byte(i)], CODEC_REV[s:byte(i + 1)]
+			local a, b = codecReverse[s:byte(i)], codecReverse[s:byte(i + 1)]
 			if not (a and b) then
 				return nil
 			end
 			o = o + 1
 			out[o] = string.char(math.floor((a * 64 + b) / 16) % 256)
 		elseif rem == 3 then
-			local a, b, c = CODEC_REV[s:byte(i)], CODEC_REV[s:byte(i + 1)], CODEC_REV[s:byte(i + 2)]
+			local a, b, c = codecReverse[s:byte(i)], codecReverse[s:byte(i + 1)], codecReverse[s:byte(i + 2)]
 			if not (a and b and c) then
 				return nil
 			end
@@ -1232,7 +1232,7 @@ do
 
 	local function seed_from(n1, n2, n3, n4)
 		local s = bit.bor(bit.lshift(n1, 24), bit.lshift(n2, 16), bit.lshift(n3, 8), n4)
-		s = bit.bxor(s, CODEC_SEED)
+		s = bit.bxor(s, codecSeed)
 		if s == 0 then
 			s = 1
 		end
@@ -1280,21 +1280,21 @@ do
 			bit.band(bit.rshift(h, 8), 255),
 			bit.band(h, 255)
 		) .. plain
-		return CODEC_TAG .. b64_encode(xor_stream(raw, seed_from(n1, n2, n3, n4), 5))
+		return codecTag .. b64_encode(xor_stream(raw, seed_from(n1, n2, n3, n4), 5))
 	end
 
 	local function decode_config(data)
 		if type(data) ~= "string" or data == "" then
 			return nil
 		end
-		if data:sub(1, #CODEC_TAG) ~= CODEC_TAG then
+		if data:sub(1, #codecTag) ~= codecTag then
 			local ok, parsed = pcall(json.decode, data)
 			if ok and type(parsed) == "table" then
 				return parsed
 			end
 			return nil
 		end
-		local body = b64_decode((data:sub(#CODEC_TAG + 1):gsub("%s+", "")))
+		local body = b64_decode((data:sub(#codecTag + 1):gsub("%s+", "")))
 		if not body or #body < 8 then
 			return nil
 		end
@@ -1316,8 +1316,8 @@ do
 		return nil
 	end
 
-	local DEFAULT_CONFIG = "Default.Luna"
-	local ACTIVE_FILE = "Luna.active"
+	local defaultConfig = "Default.Luna"
+	local activeFile = "Luna.active"
 
 	local function legacy_filename()
 		local name = client.name() or "script"
@@ -1364,7 +1364,7 @@ do
 		name = tostring(name or "")
 		name = name:gsub('[\\/:*?"<>|]', ""):gsub("^%s+", ""):gsub("%s+$", "")
 		if name == "" then
-			name = DEFAULT_CONFIG
+			name = defaultConfig
 		end
 		if not name:lower():match("%.luna$") then
 			name = name .. ".Luna"
@@ -1411,7 +1411,7 @@ do
 		if not file then
 			return nil
 		end
-		local data = file.read(ACTIVE_FILE)
+		local data = file.read(activeFile)
 		if not data then
 			return nil
 		end
@@ -1426,7 +1426,7 @@ do
 		if not file or state.active_written == name then
 			return
 		end
-		if file.write(ACTIVE_FILE, encode_config(json.encode({ name = name }))) then
+		if file.write(activeFile, encode_config(json.encode({ name = name }))) then
 			state.active_written = name
 		end
 	end
@@ -1485,9 +1485,9 @@ do
 		local ok, removed = pcall(file.remove, name)
 		_cfg_cache = nil
 		if state.config == name then
-			state.config, state.fname = DEFAULT_CONFIG, DEFAULT_CONFIG
+			state.config, state.fname = defaultConfig, defaultConfig
 			state.active_written = nil
-			write_active(DEFAULT_CONFIG)
+			write_active(defaultConfig)
 			state.dirty = true
 		end
 		return ok and removed ~= false
@@ -1500,7 +1500,7 @@ do
 		if not (state.dirty or force) then
 			return false
 		end
-		local name = sanitize_config(state.config or DEFAULT_CONFIG)
+		local name = sanitize_config(state.config or defaultConfig)
 		local out = { val = {}, wins = state.win_data, codec = "lcf1" }
 		for k, v in pairs(state.val) do
 			out.val[k] = marshal(v)
@@ -1522,19 +1522,19 @@ do
 			return
 		end
 		state.loaded = true
-		state.config, state.fname = DEFAULT_CONFIG, DEFAULT_CONFIG
+		state.config, state.fname = defaultConfig, defaultConfig
 		if not file then
 			return
 		end
 
 		local active = read_active()
-		if active and active ~= DEFAULT_CONFIG and file.exists(active) then
+		if active and active ~= defaultConfig and file.exists(active) then
 			state.config, state.fname = active, active
 		end
 		local parsed = read_config(state.config)
-		if not parsed and state.config ~= DEFAULT_CONFIG then
-			state.config, state.fname = DEFAULT_CONFIG, DEFAULT_CONFIG
-			parsed = read_config(DEFAULT_CONFIG)
+		if not parsed and state.config ~= defaultConfig then
+			state.config, state.fname = defaultConfig, defaultConfig
+			parsed = read_config(defaultConfig)
 		end
 		if parsed then
 			apply_state(parsed)
@@ -1787,9 +1787,9 @@ do
 	local Window = {}
 	Window.__index = Window
 
-	local GAP = 5
-	local FONT_SIZE = 12
-	local CONTENT_TOP = 10
+	local itemGap = 5
+	local fontSize = 12
+	local contentTop = 10
 
 	function lowercase(s, raw)
 		if raw then
@@ -1931,7 +1931,7 @@ do
 
 	function Window:_flush()
 		if self._in_row then
-			self._cy = self._cy + (self._row_h or 0) + GAP
+			self._cy = self._cy + (self._row_h or 0) + itemGap
 			self._in_row = false
 		end
 		self._row_h = nil
@@ -1951,7 +1951,7 @@ do
 		if w == nil then
 			w = self.content_w - self._lm - self._rm
 		end
-		self._cx = x + w + GAP
+		self._cx = x + w + itemGap
 		self._row_h = math.max(self._row_h or 0, h)
 		self._in_row = true
 		return x, y, w
@@ -2075,9 +2075,9 @@ do
 
 		local pad = self.pad
 		local cx = x + pad
-		local cy0 = y + hh + CONTENT_TOP
+		local cy0 = y + hh + contentTop
 		local cw = w - pad * 2
-		local ch = h - hh - CONTENT_TOP - pad
+		local ch = h - hh - contentTop - pad
 
 		local max_known = math.max(0, (self.content_h or ch) - ch)
 		self.scroll = clamp(self.scroll, 0, max_known)
@@ -2143,8 +2143,8 @@ do
 		local t = Library.theme
 		local x, y, w, h = self.x, self.y, self.w, self.h
 		local hh, pad = self.header_h, self.pad
-		local cy0 = y + hh + CONTENT_TOP
-		local ch = h - hh - CONTENT_TOP - pad
+		local cy0 = y + hh + contentTop
+		local ch = h - hh - contentTop - pad
 
 		while #self._gstack > 0 do
 			self:end_group()
@@ -2376,12 +2376,12 @@ do
 			if hover then
 				render.rect_filled(px + 3, iy, pw - 6, item_h, t.hover, 2)
 			end
-			local _, th = render.text_size(it[2], nil, FONT_SIZE)
+			local _, th = render.text_size(it[2], nil, fontSize)
 			local col = (it[1] == cur) and t.accent or (hover and t.text or t.text_dim)
 			if it[1] == "clear" then
 				col = hover and t.text or t.text_hint
 			end
-			render.text(px + 10, iy + (item_h - th) / 2, col, it[2], nil, FONT_SIZE)
+			render.text(px + 10, iy + (item_h - th) / 2, col, it[2], nil, fontSize)
 			if hover and state.lmb_clicked then
 				if it[1] == "clear" then
 					state.val[key] = 0
@@ -2398,7 +2398,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local tw, th = render.text_size(txt, nil, fs)
 		local h = opts.h or 20
@@ -2422,7 +2422,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local tw, th = render.text_size(txt, nil, fs)
 		local box = 12
@@ -2512,7 +2512,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(txt, nil, fs)
 		local bar = 15
@@ -2597,7 +2597,7 @@ do
 
 	function Window:_dropdown(id, label, text, opts, items, multi, align)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local ltxt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(ltxt, nil, fs)
 		local bh = 15
@@ -2690,7 +2690,7 @@ do
 
 	function Window:_draw_list_popup(id, items, opts, px, py, pw, ph, anchor, multi, st)
 		local t = Library.theme
-		local fs = (opts and opts.size) or FONT_SIZE
+		local fs = (opts and opts.size) or fontSize
 		local _, sh = render.screen_size()
 		if py + ph > sh then
 			py = math.max(8, anchor[2] - ph - 2)
@@ -2762,7 +2762,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(txt, nil, fs)
 		local h = 17
@@ -2829,7 +2829,7 @@ do
 
 	function Window:_draw_color_popup(id, px, py, anchor, cur_col)
 		local t = Library.theme
-		local fs = FONT_SIZE
+		local fs = fontSize
 		local ppw, pph = 200, 196
 		local sw, sh = render.screen_size()
 		px = px - ppw
@@ -2938,7 +2938,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local ltxt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(ltxt, nil, fs)
 		local bh = 15
@@ -2971,7 +2971,7 @@ do
 					if opts.on_enter then
 						opts.on_enter(v)
 					end
-				elseif ch == ESC then
+				elseif ch == escapeChar then
 					v = opts.default or ""
 					state.focus_next = nil
 				elseif #v < (opts.maxlen or 256) then
@@ -3000,7 +3000,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(txt, nil, fs)
 		local h = 17
@@ -3055,7 +3055,7 @@ do
 		opts = opts or {}
 		local id = self:_id(name, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local active = state.val[id]
 		if active == nil then
 			active = opts.default or 1
@@ -3108,7 +3108,7 @@ do
 		opts = opts or {}
 		local id = self:_id(label, opts)
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local open = state.val[id]
 		if open == nil then
 			open = opts.default ~= false
@@ -3149,7 +3149,7 @@ do
 
 	function Window:label(text, opts)
 		opts = opts or {}
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(text, opts.raw)
 		local tw, th = render.text_size(txt, nil, fs)
 		local h = th + 2
@@ -3188,7 +3188,7 @@ do
 		local h = opts.h or 10
 		local x, y, w = self:_place(nil, h)
 		if opts.label then
-			local fs = opts.size or FONT_SIZE
+			local fs = opts.size or fontSize
 			local txt = lowercase(opts.label, opts.raw)
 			local tw, th = render.text_size(txt, nil, fs)
 			local mid = y + h / 2
@@ -3205,7 +3205,7 @@ do
 	function Window:progress(label, frac, opts)
 		opts = opts or {}
 		local t = Library.theme
-		local fs = opts.size or FONT_SIZE
+		local fs = opts.size or fontSize
 		local txt = lowercase(label, opts.raw)
 		local lw, lh = render.text_size(txt, nil, fs)
 		local bar = 15
@@ -3258,8 +3258,8 @@ do
 		return b.on
 	end
 
-	local DEFAULT_ACCENT = color(180, 180, 207)
-	local DEFAULT_ACCENT_DIM = color(106, 106, 130)
+	local defaultAccent = color(180, 180, 207)
+	local defaultAccentDim = color(106, 106, 130)
 
 	function Window:_skey(name)
 		return self:_id(nil, { id = "__settings/" .. name })
@@ -3279,7 +3279,7 @@ do
 			end
 		elseif state.applied_accent then
 			state.applied_accent = nil
-			Library.set_theme({ accent = DEFAULT_ACCENT, accent_dim = DEFAULT_ACCENT_DIM })
+			Library.set_theme({ accent = defaultAccent, accent_dim = defaultAccentDim })
 		end
 		state.anim_off = state.val[self:_skey("animations")] == false
 		state.tips_off = state.val[self:_skey("tooltips")] == false
@@ -3291,10 +3291,10 @@ do
 		local t = Library.theme
 		k, v = lowercase(k), lowercase(v)
 		local x, y, w = self:_place(nil, 15)
-		local _, th = render.text_size(k, nil, FONT_SIZE)
-		render.text(x, y + (15 - th) / 2, t.text_dim, k, nil, FONT_SIZE)
-		local vw = render.text_size(v, nil, FONT_SIZE)
-		render.text(x + w - vw, y + (15 - th) / 2, col or t.text, v, nil, FONT_SIZE)
+		local _, th = render.text_size(k, nil, fontSize)
+		render.text(x, y + (15 - th) / 2, t.text_dim, k, nil, fontSize)
+		local vw = render.text_size(v, nil, fontSize)
+		render.text(x + w - vw, y + (15 - th) / 2, col or t.text, v, nil, fontSize)
 		self._last_hover = false
 	end
 
@@ -3304,30 +3304,21 @@ do
 		self:columns(2)
 
 		self:group("appearance")
-		self:color(
-			"accent color",
-			{
-				id = "__settings/accent",
-				default = DEFAULT_ACCENT,
-				tip = "Highlight colour used by toggles, selections and the active tab.",
-			}
-		)
-		self:checkbox(
-			"animations",
-			{
-				id = "__settings/animations",
-				default = true,
-				tip = "Smooth fades on toggles, sliders, tabs and hover. Off = instant.",
-			}
-		)
-		self:checkbox(
-			"tooltips",
-			{
-				id = "__settings/tooltips",
-				default = true,
-				tip = "Show the help text next to the cursor while hovering a control.",
-			}
-		)
+		self:color("accent color", {
+			id = "__settings/accent",
+			default = defaultAccent,
+			tip = "Highlight colour used by toggles, selections and the active tab.",
+		})
+		self:checkbox("animations", {
+			id = "__settings/animations",
+			default = true,
+			tip = "Smooth fades on toggles, sliders, tabs and hover. Off = instant.",
+		})
+		self:checkbox("tooltips", {
+			id = "__settings/tooltips",
+			default = true,
+			tip = "Show the help text next to the cursor while hovering a control.",
+		})
 		self:end_group()
 
 		self:group("window")
@@ -3360,15 +3351,12 @@ do
 			"watermark",
 			{ id = "__settings/watermark", default = true, tip = "Show the watermark hud in the top-right corner." }
 		)
-		self:keybind(
-			"menu key",
-			{
-				id = "__settings/menu_key",
-				default = 0xA1,
-				mode = "toggle",
-				tip = "Opens and closes the menu. Left click to rebind.",
-			}
-		)
+		self:keybind("menu key", {
+			id = "__settings/menu_key",
+			default = 0xA1,
+			mode = "toggle",
+			tip = "Opens and closes the menu. Left click to rebind.",
+		})
 		self:end_group()
 
 		self:group("about")
@@ -3386,25 +3374,19 @@ do
 
 		self:group("configuration")
 		self:label("stored as encoded .Luna files")
-		self:checkbox(
-			"auto save",
-			{
-				id = "__settings/autosave",
-				default = true,
-				tip = "Writes the active config one second after every change, even while the menu is closed. Everything is saved when the script unloads.",
-			}
-		)
+		self:checkbox("auto save", {
+			id = "__settings/autosave",
+			default = true,
+			tip = "Writes the active config one second after every change, even while the menu is closed. Everything is saved when the script unloads.",
+		})
 
 		local name_id = self:_id("config name", { id = "__settings/config_name" })
-		local cfg_name = self:text_input(
-			"config name",
-			{
-				id = "__settings/config_name",
-				default = state.config or DEFAULT_CONFIG,
-				maxlen = 48,
-				tip = 'Name used by save, load and delete. ".Luna" is added automatically.',
-			}
-		)
+		local cfg_name = self:text_input("config name", {
+			id = "__settings/config_name",
+			default = state.config or defaultConfig,
+			maxlen = 48,
+			tip = 'Name used by save, load and delete. ".Luna" is added automatically.',
+		})
 
 		local configs = list_configs()
 		local items = { "(pick to fill the name)" }
@@ -3413,14 +3395,10 @@ do
 		end
 		local pick_id = self:_id("saved configs", { id = "__settings/config_pick" })
 		local before = state.val[pick_id]
-		local pick = self:combo(
-			"saved configs",
-			items,
-			{
-				id = "__settings/config_pick",
-				tip = "Every .Luna config found on disk. Picking one fills the name above; press load to apply it.",
-			}
-		)
+		local pick = self:combo("saved configs", items, {
+			id = "__settings/config_pick",
+			tip = "Every .Luna config found on disk. Picking one fills the name above; press load to apply it.",
+		})
 		if before and pick ~= before and pick > 1 and items[pick] then
 			state.val[name_id] = items[pick]
 			state.dirty = true
@@ -3428,15 +3406,12 @@ do
 
 		local bw = (self.content_w - self._lm - self._rm - 10) / 3
 		if
-			self:button(
-				"save",
-				{
-					id = "__settings/cfg_save",
-					w = bw,
-					accent = true,
-					tip = "Write every control and the window layout to the named config.",
-				}
-			)
+			self:button("save", {
+				id = "__settings/cfg_save",
+				w = bw,
+				accent = true,
+				tip = "Write every control and the window layout to the named config.",
+			})
 		then
 			state.config = sanitize_config(cfg_name)
 			state.fname = state.config
@@ -3449,14 +3424,11 @@ do
 		end
 		self:same_line()
 		if
-			self:button(
-				"load",
-				{
-					id = "__settings/cfg_load",
-					w = bw,
-					tip = "Apply the named config. Current unsaved changes are replaced.",
-				}
-			)
+			self:button("load", {
+				id = "__settings/cfg_load",
+				w = bw,
+				tip = "Apply the named config. Current unsaved changes are replaced.",
+			})
 		then
 			local target = sanitize_config(cfg_name)
 			if load_config(target) then
@@ -3469,15 +3441,12 @@ do
 		self:same_line()
 		local armed_del = self._armed_del and (state.time - self._armed_del) < 3
 		if
-			self:button(
-				armed_del and "confirm" or "delete",
-				{
-					id = "__settings/cfg_del",
-					w = bw,
-					accent = armed_del,
-					tip = "Delete the named config file. Click twice to confirm.",
-				}
-			)
+			self:button(armed_del and "confirm" or "delete", {
+				id = "__settings/cfg_del",
+				w = bw,
+				accent = armed_del,
+				tip = "Delete the named config file. Click twice to confirm.",
+			})
 		then
 			if armed_del then
 				local target = sanitize_config(cfg_name)
@@ -3504,19 +3473,16 @@ do
 		else
 			status, scol = "all changes saved", color(120, 220, 120)
 		end
-		info_row(self, "active config", state.config or DEFAULT_CONFIG, t.text)
+		info_row(self, "active config", state.config or defaultConfig, t.text)
 		info_row(self, "encoding", "lcf1 / base64url", t.text_dim)
 		info_row(self, "configs", tostring(#configs), t.text)
 		info_row(self, "status", status, scol)
 
 		if
-			self:button(
-				"save now",
-				{
-					id = "__settings/save",
-					tip = "Write every setting and the window layout to the active config immediately.",
-				}
-			)
+			self:button("save now", {
+				id = "__settings/save",
+				tip = "Write every setting and the window layout to the active config immediately.",
+			})
 		then
 			if save_state(true) then
 				client.notify("settings saved to " .. state.config, self.name)
@@ -3527,14 +3493,11 @@ do
 
 		local armed = self._armed and (state.time - self._armed) < 3
 		if
-			self:button(
-				armed and "click again to confirm" or "reset all settings",
-				{
-					id = "__settings/reset",
-					accent = armed,
-					tip = "Restore every control to its default value. Window position and size are kept.",
-				}
-			)
+			self:button(armed and "click again to confirm" or "reset all settings", {
+				id = "__settings/reset",
+				accent = armed,
+				tip = "Restore every control to its default value. Window position and size are kept.",
+			})
 		then
 			if armed then
 				for k in pairs(state.val) do
@@ -3627,14 +3590,14 @@ local function draw_toasts()
 	local sw, sh = render.screen_size()
 	local t = Library.theme
 	local y = sh - 16
-	local LIFE = 3.6
+	local toastLifetime = 3.6
 	for i = #toasts, 1, -1 do
 		local n = toasts[i]
 		local age = now - n.t0
-		if age > LIFE then
+		if age > toastLifetime then
 			table.remove(toasts, i)
 		else
-			local a = math.min(1, age / 0.18, (LIFE - age) / 0.4)
+			local a = math.min(1, age / 0.18, (toastLifetime - age) / 0.4)
 			a = math.max(a, 0)
 			local function fade(c)
 				return c:alpha(math.floor(c.a * a + 0.5))
@@ -3699,12 +3662,12 @@ local function menu_key_pressed(inp)
 	local w = Library._all_windows[1]
 	local vk = w and state.val[w:_skey("menu_key")]
 	if type(vk) == "number" and vk ~= 0 then
-		return HOST.KC2VK[inp.KeyCode] == vk
+		return host.keyCodeToVk[inp.KeyCode] == vk
 	end
 	return inp.KeyCode == Library.menu_key
 end
 
-HOST.conns[#HOST.conns + 1] = UIS.InputBegan:Connect(function(inp)
+host.conns[#host.conns + 1] = userInput.InputBegan:Connect(function(inp)
 	if
 		inp.UserInputType == Enum.UserInputType.Keyboard
 		and not state.focus_id
@@ -3717,26 +3680,26 @@ end)
 
 function Library.unload()
 	pcall(events.fire, "unload")
-	for _, c in ipairs(HOST.conns) do
+	for _, c in ipairs(host.conns) do
 		pcall(function()
 			c:Disconnect()
 		end)
 	end
-	HOST.conns = {}
+	host.conns = {}
 	pcall(function()
 		RunService:UnbindFromRenderStep("LunaUI")
 	end)
-	for _, fn in ipairs(HOST.unloaders) do
+	for _, fn in ipairs(host.unloaders) do
 		pcall(fn)
 	end
-	HOST.unloaders = {}
+	host.unloaders = {}
 	pcall(render.destroy)
 	if genv.LunaUI == Library then
 		genv.LunaUI = nil
 	end
 end
 
-Library.host = HOST
+Library.host = host
 genv.LunaUI = Library
 
 function Library.watermark(user)
@@ -3912,20 +3875,20 @@ function Library.watermark(user)
 	local _, mainContent = newPill(root, 1)
 	local _, timeContent = newPill(root, 2)
 
-	local SEGMENTS = {
+	local segments = {
 		{ id = "user" },
 		{ id = "fps", unit = "fps" },
 		{ id = "ping", unit = "ms" },
 	}
 	if W.CashName then
-		SEGMENTS[#SEGMENTS + 1] = { id = "cash", prefix = "$" }
+		segments[#segments + 1] = { id = "cash", prefix = "$" }
 	end
-	SEGMENTS[#SEGMENTS + 1] = { id = "spd", unit = "studs/s" }
-	SEGMENTS[#SEGMENTS + 1] = { id = "players" }
+	segments[#segments + 1] = { id = "spd", unit = "studs/s" }
+	segments[#segments + 1] = { id = "players" }
 
 	local segs, segCache = {}, {}
 	local order = 0
-	for i, def in ipairs(SEGMENTS) do
+	for i, def in ipairs(segments) do
 		if i > 1 then
 			order += 1
 			make("Frame", {
@@ -4088,7 +4051,7 @@ function Library.watermark(user)
 	end)
 
 	if W.FpsCapKey then
-		conns[#conns + 1] = UIS.InputBegan:Connect(function(inp, processed)
+		conns[#conns + 1] = userInput.InputBegan:Connect(function(inp, processed)
 			if processed then
 				return
 			end
@@ -4123,7 +4086,7 @@ function Library.watermark(user)
 			genv.LunaWatermark = nil
 		end
 	end
-	HOST.unloaders[#HOST.unloaders + 1] = obj.destroy
+	host.unloaders[#host.unloaders + 1] = obj.destroy
 	genv.LunaWatermark = obj
 	return obj
 end
@@ -4144,15 +4107,12 @@ function Library.demo()
 			if win:tab() == 1 then
 				win:columns(2)
 				win:group("toggles")
-				local on = win:checkbox(
-					"enable feature",
-					{
-						default = false,
-						bind = true,
-						mode = "toggle",
-						tip = "Checkbox with a keybind readout. Left click the key to bind, right click for the mode.",
-					}
-				)
+				local on = win:checkbox("enable feature", {
+					default = false,
+					bind = true,
+					mode = "toggle",
+					tip = "Checkbox with a keybind readout. Left click the key to bind, right click for the mode.",
+				})
 				win:checkbox("silent mode", { default = true })
 				win:push_disabled(not on)
 				win:slider_int("amount", 0, 100, { default = 50, tip = "Integer slider." })
