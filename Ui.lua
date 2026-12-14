@@ -3375,21 +3375,9 @@ do
 			self:end_group()
 		end
 
-		self:group("about")
-		local n = 0
-		for _ in pairs(state.val) do
-			n = n + 1
-		end
-		info_row(self, "library", "luna ui " .. Library.version)
-		info_row(self, "window", self.name)
-		info_row(self, "stored values", tostring(n))
-		info_row(self, "frame time", string.format("%.1f ms", (state.dt or 0) * 1000))
-		self:end_group()
-
 		self:next_column()
 
 		self:group("configuration")
-		self:label("stored as encoded .Luna files")
 		self:checkbox("auto save", {
 			id = "__settings/autosave",
 			default = true,
@@ -3478,34 +3466,7 @@ do
 			end
 		end
 
-		local status, scol
-		if not file then
-			status, scol = "persistence unavailable", color(235, 90, 90)
-		elseif state.dirty then
-			status, scol = state.autosave_off and "unsaved changes" or "saving...", color(255, 200, 60)
-		elseif state.saved_at then
-			status, scol =
-				string.format("saved %ds ago", math.max(0, math.floor(now_s() - state.saved_at))), color(120, 220, 120)
-		else
-			status, scol = "all changes saved", color(120, 220, 120)
-		end
 		info_row(self, "active config", state.config or defaultConfig, t.text)
-		info_row(self, "encoding", "lcf1 / base64url", t.text_dim)
-		info_row(self, "configs", tostring(#configs), t.text)
-		info_row(self, "status", status, scol)
-
-		if
-			self:button("save now", {
-				id = "__settings/save",
-				tip = "Write every setting and the window layout to the active config immediately.",
-			})
-		then
-			if save_state(true) then
-				client.notify("settings saved to " .. state.config, self.name)
-			else
-				client.notify("persistence unavailable (file access is off)", self.name)
-			end
-		end
 
 		local armed = self._armed and (state.time - self._armed) < 3
 		if
