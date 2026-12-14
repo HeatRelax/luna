@@ -3363,6 +3363,18 @@ do
 		})
 		self:end_group()
 
+		if Library.extra_windows and #Library.extra_windows > 0 then
+			self:group("windows")
+			for _, entry in ipairs(Library.extra_windows) do
+				self:checkbox(entry.label, {
+					id = entry.id,
+					default = entry.default ~= false,
+					tip = entry.tip,
+				})
+			end
+			self:end_group()
+		end
+
 		self:group("about")
 		local n = 0
 		for _ in pairs(state.val) do
