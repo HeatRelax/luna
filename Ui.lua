@@ -1580,6 +1580,12 @@ do
 	end
 
 	function Library.bind_tick()
+		local focused = state.focus_id ~= nil
+		if not focused then
+			pcall(function()
+				focused = userInput:GetFocusedTextBox() ~= nil
+			end)
+		end
 		for key, b in pairs(Library.binds) do
 			local vk = state.val[key]
 			if type(vk) ~= "number" then
@@ -1587,7 +1593,7 @@ do
 			end
 			local mode = Library.bind_mode(key)
 			local down = false
-			if vk ~= 0 and state.keycap ~= key then
+			if not focused and vk ~= 0 and state.keycap ~= key then
 				local ok, d = pcall(input.key_down, vk)
 				down = (ok and d) and true or false
 			end
@@ -3645,10 +3651,15 @@ local function menu_key_pressed(inp)
 end
 
 host.conns[#host.conns + 1] = userInput.InputBegan:Connect(function(inp)
+	local typing = false
+	pcall(function()
+		typing = userInput:GetFocusedTextBox() ~= nil
+	end)
 	if
 		inp.UserInputType == Enum.UserInputType.Keyboard
 		and not state.focus_id
 		and not state.keycap
+		and not typing
 		and menu_key_pressed(inp)
 	then
 		Library.set_menu_open(not Library.menu_open)
