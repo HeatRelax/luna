@@ -3863,6 +3863,28 @@ function Library.watermark(user)
 	local _, mainContent = newPill(root, 1)
 	local _, timeContent = newPill(root, 2)
 
+	local moonHolder = make("Frame", {
+		BackgroundTransparency = 1,
+		Size = ud2.new(0, 16, 1, 0),
+		LayoutOrder = 0,
+	}, mainContent)
+	local moon = make("Frame", {
+		BackgroundColor3 = W.Text,
+		BorderSizePixel = 0,
+		AnchorPoint = v2(0.5, 0.5),
+		Position = ud2.new(0.5, 0, 0.5, 0),
+		Size = ud2.fromOffset(14, 14),
+	}, moonHolder)
+	make("UICorner", { CornerRadius = ud(1, 0) }, moon)
+	local moonCut = make("Frame", {
+		BackgroundColor3 = W.Background,
+		BorderSizePixel = 0,
+		AnchorPoint = v2(0.5, 0.5),
+		Position = ud2.new(0.5, 3, 0.5, -2),
+		Size = ud2.fromOffset(10, 10),
+	}, moonHolder)
+	make("UICorner", { CornerRadius = ud(1, 0) }, moonCut)
+
 	local segments = {
 		{ id = "user" },
 		{ id = "fps", unit = "fps" },
@@ -3877,16 +3899,14 @@ function Library.watermark(user)
 	local segs, segCache = {}, {}
 	local order = 0
 	for i, def in ipairs(segments) do
-		if i > 1 then
-			order += 1
-			make("Frame", {
-				BackgroundColor3 = W.Muted,
-				BackgroundTransparency = 0.5,
-				BorderSizePixel = 0,
-				Size = ud2.new(0, 1, 0, 12),
-				LayoutOrder = order,
-			}, mainContent)
-		end
+		order += 1
+		make("Frame", {
+			BackgroundColor3 = W.Muted,
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			Size = ud2.new(0, 1, 0, 12),
+			LayoutOrder = order,
+		}, mainContent)
 		order += 1
 		local holder = make("Frame", {
 			BackgroundTransparency = 1,
