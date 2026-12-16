@@ -3381,6 +3381,19 @@ do
 			self:end_group()
 		end
 
+		if Library.extra_binds and #Library.extra_binds > 0 then
+			self:group("keys")
+			for _, entry in ipairs(Library.extra_binds) do
+				self:keybind(entry.label, {
+					id = entry.id,
+					default = entry.default,
+					mode = entry.mode,
+					tip = entry.tip,
+				})
+			end
+			self:end_group()
+		end
+
 		self:next_column()
 
 		self:group("configuration")
